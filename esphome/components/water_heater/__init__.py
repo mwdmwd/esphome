@@ -1,11 +1,18 @@
 import esphome.codegen as cg
+from esphome.components import mqtt
 import esphome.config_validation as cv
 from esphome.const import (
+    CONF_CURRENT_TEMPERATURE_STATE_TOPIC,
     CONF_ENTITY_CATEGORY,
     CONF_ICON,
     CONF_ID,
     CONF_MAX_TEMPERATURE,
     CONF_MIN_TEMPERATURE,
+    CONF_MODE_COMMAND_TOPIC,
+    CONF_MODE_STATE_TOPIC,
+    CONF_MQTT_ID,
+    CONF_TARGET_TEMPERATURE_COMMAND_TOPIC,
+    CONF_TARGET_TEMPERATURE_STATE_TOPIC,
     CONF_VISUAL,
 )
 from esphome.core import CORE, CoroPriority, coroutine_with_priority
@@ -27,6 +34,7 @@ WaterHeaterCall = water_heater_ns.class_("WaterHeaterCall")
 WaterHeaterTraits = water_heater_ns.class_("WaterHeaterTraits")
 
 CONF_TARGET_TEMPERATURE_STEP = "target_temperature_step"
+CONF_POWER_COMMAND_TOPIC = "power_command_topic"
 
 WaterHeaterMode = water_heater_ns.enum("WaterHeaterMode")
 WATER_HEATER_MODES = {
@@ -41,13 +49,34 @@ WATER_HEATER_MODES = {
 validate_water_heater_mode = cv.enum(WATER_HEATER_MODES, upper=True)
 
 _WATER_HEATER_SCHEMA = cv.ENTITY_BASE_SCHEMA.extend(
+    cv.MQTT_COMMAND_COMPONENT_SCHEMA
+).extend(
     {
+        cv.OnlyWith(CONF_MQTT_ID, "mqtt"): cv.declare_id(mqtt.MQTTWaterHeaterComponent),
         cv.Optional(CONF_VISUAL, default={}): cv.Schema(
             {
                 cv.Optional(CONF_MIN_TEMPERATURE): cv.temperature,
                 cv.Optional(CONF_MAX_TEMPERATURE): cv.temperature,
                 cv.Optional(CONF_TARGET_TEMPERATURE_STEP): cv.float_,
             }
+        ),
+        cv.Optional(CONF_CURRENT_TEMPERATURE_STATE_TOPIC): cv.All(
+            cv.requires_component("mqtt"), cv.publish_topic
+        ),
+        cv.Optional(CONF_MODE_COMMAND_TOPIC): cv.All(
+            cv.requires_component("mqtt"), cv.publish_topic
+        ),
+        cv.Optional(CONF_MODE_STATE_TOPIC): cv.All(
+            cv.requires_component("mqtt"), cv.publish_topic
+        ),
+        cv.Optional(CONF_POWER_COMMAND_TOPIC): cv.All(
+            cv.requires_component("mqtt"), cv.publish_topic
+        ),
+        cv.Optional(CONF_TARGET_TEMPERATURE_COMMAND_TOPIC): cv.All(
+            cv.requires_component("mqtt"), cv.publish_topic
+        ),
+        cv.Optional(CONF_TARGET_TEMPERATURE_STATE_TOPIC): cv.All(
+            cv.requires_component("mqtt"), cv.publish_topic
         ),
     }
 )
@@ -86,6 +115,47 @@ async def setup_water_heater_core_(var: cg.Pvariable, config: ConfigType) -> Non
     if (temp_step := visual.get(CONF_TARGET_TEMPERATURE_STEP)) is not None:
         cg.add_define("USE_WATER_HEATER_VISUAL_OVERRIDES")
         cg.add(var.set_visual_target_temperature_step_override(temp_step))
+
+    if (mqtt_id := config.get(CONF_MQTT_ID)) is not None:
+        mqtt_ = cg.new_Pvariable(mqtt_id, var)
+        await mqtt.register_mqtt_component(mqtt_, config)
+
+        if (
+            current_temperature_state_topic := config.get(
+                CONF_CURRENT_TEMPERATURE_STATE_TOPIC
+            )
+        ) is not None:
+            cg.add(
+                mqtt_.set_custom_current_temperature_state_topic(
+                    current_temperature_state_topic
+                )
+            )
+        if (mode_command_topic := config.get(CONF_MODE_COMMAND_TOPIC)) is not None:
+            cg.add(mqtt_.set_custom_mode_command_topic(mode_command_topic))
+        if (mode_state_topic := config.get(CONF_MODE_STATE_TOPIC)) is not None:
+            cg.add(mqtt_.set_custom_mode_state_topic(mode_state_topic))
+        if (power_command_topic := config.get(CONF_POWER_COMMAND_TOPIC)) is not None:
+            cg.add(mqtt_.set_custom_power_command_topic(power_command_topic))
+        if (
+            target_temperature_command_topic := config.get(
+                CONF_TARGET_TEMPERATURE_COMMAND_TOPIC
+            )
+        ) is not None:
+            cg.add(
+                mqtt_.set_custom_target_temperature_command_topic(
+                    target_temperature_command_topic
+                )
+            )
+        if (
+            target_temperature_state_topic := config.get(
+                CONF_TARGET_TEMPERATURE_STATE_TOPIC
+            )
+        ) is not None:
+            cg.add(
+                mqtt_.set_custom_target_temperature_state_topic(
+                    target_temperature_state_topic
+                )
+            )
 
 
 async def register_water_heater(var: cg.Pvariable, config: ConfigType) -> cg.Pvariable:

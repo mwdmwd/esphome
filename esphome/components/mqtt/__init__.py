@@ -138,6 +138,7 @@ MQTTAlarmControlPanelComponent = mqtt_ns.class_(
 )
 MQTTBinarySensorComponent = mqtt_ns.class_("MQTTBinarySensorComponent", MQTTComponent)
 MQTTClimateComponent = mqtt_ns.class_("MQTTClimateComponent", MQTTComponent)
+MQTTWaterHeaterComponent = mqtt_ns.class_("MQTTWaterHeaterComponent", MQTTComponent)
 MQTTCoverComponent = mqtt_ns.class_("MQTTCoverComponent", MQTTComponent)
 MQTTFanComponent = mqtt_ns.class_("MQTTFanComponent", MQTTComponent)
 MQTTJSONLightComponent = mqtt_ns.class_("MQTTJSONLightComponent", MQTTComponent)

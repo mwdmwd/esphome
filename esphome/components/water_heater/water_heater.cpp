@@ -181,6 +181,7 @@ void WaterHeater::publish_state() {
     ESP_LOGV(TAG, "  On: %s", (this->state_ & WATER_HEATER_STATE_ON) ? "YES" : "NO");
   }
 
+  this->state_callback_.call(*this);
 #if defined(USE_WATER_HEATER) && defined(USE_CONTROLLER_REGISTRY)
   ControllerRegistry::notify_water_heater_update(this);
 #endif

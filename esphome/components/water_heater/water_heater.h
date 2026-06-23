@@ -198,6 +198,11 @@ class WaterHeaterTraits {
 
 class WaterHeater : public EntityBase {
  public:
+  /** Add a callback for water heater state updates. The callback runs each time publish_state() is called. */
+  template<typename F> void add_on_state_callback(F &&callback) {
+    this->state_callback_.add(std::forward<F>(callback));
+  }
+
   WaterHeaterMode get_mode() const { return this->mode_; }
   float get_current_temperature() const { return this->current_temperature_; }
   float get_target_temperature() const { return this->target_temperature_; }
@@ -261,6 +266,7 @@ class WaterHeater : public EntityBase {
   float target_temperature_low_{NAN};
   float target_temperature_high_{NAN};
   uint32_t state_{0};  // Bitmask of WaterHeaterStateFlag
+  LazyCallbackManager<void(WaterHeater &)> state_callback_{};
 
 #ifdef USE_WATER_HEATER_VISUAL_OVERRIDES
   float visual_min_temperature_override_{NAN};
